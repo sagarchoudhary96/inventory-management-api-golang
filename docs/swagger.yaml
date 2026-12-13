@@ -1,0 +1,347 @@
+basePath: /
+definitions:
+  models.CreateItemRequest:
+    properties:
+      name:
+        example: Mechanical Keyboard
+        type: string
+      price:
+        example: 129.99
+        minimum: 0
+        type: number
+      stock:
+        example: 25
+        minimum: 0
+        type: integer
+    required:
+    - name
+    - price
+    - stock
+    type: object
+  models.DeleteResponse:
+    properties:
+      id:
+        example: 550e8400-e29b-41d4-a716-446655440000
+        type: string
+      message:
+        example: Item deleted successfully
+        type: string
+    type: object
+  models.ErrorResponse:
+    properties:
+      error:
+        example: item not found
+        type: string
+    type: object
+  models.InventoryListResponse:
+    properties:
+      data:
+        items:
+          $ref: '#/definitions/models.Item'
+        type: array
+      pagination:
+        $ref: '#/definitions/models.PaginationMeta'
+    type: object
+  models.Item:
+    properties:
+      id:
+        example: 550e8400-e29b-41d4-a716-446655440000
+        type: string
+      name:
+        example: Laptop
+        type: string
+      price:
+        example: 999.99
+        type: number
+      stock:
+        example: 10
+        type: integer
+    type: object
+  models.PaginationMeta:
+    properties:
+      limit:
+        example: 10
+        type: integer
+      offset:
+        example: 0
+        type: integer
+      page:
+        example: 1
+        type: integer
+      total:
+        example: 20
+        type: integer
+      total_pages:
+        example: 2
+        type: integer
+    type: object
+  models.UpdateItemRequest:
+    properties:
+      name:
+        example: Mechanical Keyboard Pro
+        type: string
+      price:
+        example: 149.99
+        minimum: 0
+        type: number
+      stock:
+        example: 30
+        minimum: 0
+        type: integer
+    type: object
+host: localhost:8080
+info:
+  contact: {}
+  description: RESTful API for managing inventory items with UUID primary keys, PostgreSQL/GORM
+    persistence, pagination, sorting, filtering, and token-bucket rate limiting.
+  title: Inventory Management API
+  version: "1.0"
+paths:
+  /inventory:
+    get:
+      description: Retrieve inventory items with pagination (limit/offset or page),
+        sorting, and filtering.
+      parameters:
+      - description: Maximum items to return (1-100, default 10)
+        in: query
+        name: limit
+        type: integer
+      - description: Number of items to skip (default 0)
+        in: query
+        name: offset
+        type: integer
+      - description: Page number (1-based, ignored if offset is provided)
+        in: query
+        name: page
+        type: integer
+      - description: Filter by item name (case-insensitive substring)
+        in: query
+        name: name
+        type: string
+      - description: Filter items with stock >= min_stock
+        in: query
+        name: min_stock
+        type: integer
+      - description: 'Sort field: name, stock, or price'
+        in: query
+        name: sort
+        type: string
+      - description: 'Alias for sort: name, stock, or price'
+        in: query
+        name: sort_by
+        type: string
+      - description: 'Sort direction: asc or desc (default asc)'
+        in: query
+        name: order
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/models.InventoryListResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/models.ErrorResponse'
+        "429":
+          description: Too Many Requests
+          schema:
+            $ref: '#/definitions/models.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/models.ErrorResponse'
+      summary: List inventory items
+      tags:
+      - inventory
+    post:
+      consumes:
+      - application/json
+      description: Add a new item to the inventory with an auto-generated UUID.
+      parameters:
+      - description: Item to create
+        in: body
+        name: item
+        required: true
+        schema:
+          $ref: '#/definitions/models.CreateItemRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/models.Item'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/models.ErrorResponse'
+        "429":
+          description: Too Many Requests
+          schema:
+            $ref: '#/definitions/models.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/models.ErrorResponse'
+      summary: Create an inventory item
+      tags:
+      - inventory
+  /inventory/{id}:
+    delete:
+      description: Delete an existing inventory item by its UUID.
+      parameters:
+      - description: Item UUID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/models.DeleteResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/models.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/models.ErrorResponse'
+        "429":
+          description: Too Many Requests
+          schema:
+            $ref: '#/definitions/models.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/models.ErrorResponse'
+      summary: Delete an inventory item
+      tags:
+      - inventory
+    get:
+      description: Retrieve details for a single inventory item by its UUID.
+      parameters:
+      - description: Item UUID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/models.Item'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/models.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/models.ErrorResponse'
+        "429":
+          description: Too Many Requests
+          schema:
+            $ref: '#/definitions/models.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/models.ErrorResponse'
+      summary: Get a single inventory item
+      tags:
+      - inventory
+    patch:
+      consumes:
+      - application/json
+      description: Update an existing inventory item's name, stock, and/or price by
+        UUID.
+      parameters:
+      - description: Item UUID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Fields to update
+        in: body
+        name: item
+        required: true
+        schema:
+          $ref: '#/definitions/models.UpdateItemRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/models.Item'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/models.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/models.ErrorResponse'
+        "429":
+          description: Too Many Requests
+          schema:
+            $ref: '#/definitions/models.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/models.ErrorResponse'
+      summary: Update an inventory item
+      tags:
+      - inventory
+    put:
+      consumes:
+      - application/json
+      description: Update an existing inventory item's name, stock, and/or price by
+        UUID.
+      parameters:
+      - description: Item UUID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Fields to update
+        in: body
+        name: item
+        required: true
+        schema:
+          $ref: '#/definitions/models.UpdateItemRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/models.Item'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/models.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/models.ErrorResponse'
+        "429":
+          description: Too Many Requests
+          schema:
+            $ref: '#/definitions/models.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/models.ErrorResponse'
+      summary: Update an inventory item
+      tags:
+      - inventory
+swagger: "2.0"
